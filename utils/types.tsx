@@ -12,4 +12,5 @@ export interface Player {
   avoid: boolean;
   injured: boolean;
   customPrice: number;
+  tiers: string[];
 }

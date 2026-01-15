@@ -53,7 +53,7 @@ const getPlayers = async (filename: string) => {
 
   for await (const line of playerData) {
     const [
-      name,
+      properName,
       team,
       position,
       adp,
@@ -68,7 +68,9 @@ const getPlayers = async (filename: string) => {
       price,
       iPrice,
       cost,
+      nameASCII,
       playerId,
+      mlbamId
     ] = line.replace(/"/g, "").split(",");
 
     let player = {
@@ -77,7 +79,7 @@ const getPlayers = async (filename: string) => {
       iPrice: cost ? cost : parseFloat(iPrice),
       cost: cost ? parseFloat(cost) : 0,
       drafted: cost ? true : false,
-      name,
+      name: nameASCII,
       adp: parseFloat(adp),
       position,
       notes: "",

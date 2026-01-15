@@ -3,6 +3,7 @@ import { Player } from "./types";
 
 export function isPlain(player: Player) {
   return (
+    !player.customPrice &&
     !player.drafted &&
     !player.notes &&
     !player.target &&

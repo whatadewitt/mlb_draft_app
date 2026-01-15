@@ -2,7 +2,7 @@ import Head from "next/head";
 import styles from "../styles/Home.module.css";
 import { importPlayerData } from "./api/players";
 import { GetStaticProps } from "next";
-import { useReducer, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { filterReducer } from "../utils/reducers";
 import { initialFilterState, MODES, SORT_BY } from "../utils/constants";
 import List from "../components/List";
@@ -22,6 +22,30 @@ const Home = ({ playerData: playerDataProp }) => {
   const [filter, setFilter] = useState("");
   const [hideFilters, dispatch] = useReducer(filterReducer, initialFilterState); // todo: move search and filter in here
   const [activePlayer, setActivePlayer] = useState<Player>();
+
+  const [nomedPlayer, setNomedPlayer] = useState("");
+  const [nomedPrice, setNomedPrice] = useState(0);
+
+  useEffect(() => {
+    const eventSource = new EventSource("http://localhost:8889/events");
+
+    eventSource.onmessage = (event) => {
+      console.log(event.data);
+
+      if (event.data === "0") {
+        setNomedPlayer("");
+        setNomedPrice(0);
+      } else if (isNaN(parseInt(event.data, 10))) {
+        setNomedPlayer(event.data);
+      } else {
+        setNomedPrice(event.data);
+      }
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, []);
 
   const toggleMode = () => {
     return setMode(mode === MODES.DRAFT ? MODES.EDIT : MODES.DRAFT);
@@ -63,11 +87,38 @@ const Home = ({ playerData: playerDataProp }) => {
     updatePlayers(updatedPlayer);
   };
 
+  const setTier = async (player, position) => {
+    console.log(player, position);
+
+    const updatedPlayer = { ...player };
+    if (!updatedPlayer.tiers) {
+      updatedPlayer.tiers = [];
+    }
+
+    const tNum = updatedPlayer.tiers.indexOf(position);
+    if (tNum > -1) {
+      updatedPlayer.tiers.splice(tNum, 1);
+    } else {
+      updatedPlayer.tiers.push(position);
+    }
+
+    await fetch("/api/player/update", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updatedPlayer),
+    });
+
+    updatePlayers(updatedPlayer);
+  }
+
   const editPlayer = async (player) => {
     const updatedPlayer = { ...player };
 
     if (mode === MODES.DRAFT) {
       updatedPlayer.drafted = !updatedPlayer.drafted;
+
       await fetch("/api/player/update", {
         method: "POST",
         headers: {
@@ -178,11 +229,18 @@ const Home = ({ playerData: playerDataProp }) => {
               search={new RegExp(search, "i")}
               hide={hideFilters}
               playerAction={editPlayer}
+              setTier={setTier}
               sort={sortBy}
             />
           );
         })}
       </div>
+
+      {nomedPlayer && (
+        <div className="nomedPlayer">
+          <h2>Current Nom: {nomedPlayer} - ${nomedPrice}</h2>
+        </div>
+      )}
 
       <div
         className={cx("modalOverlay", {

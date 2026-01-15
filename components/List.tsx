@@ -2,7 +2,7 @@ import cx from "classnames";
 import { useCallback } from "react";
 import { SORT_BY } from "../utils/constants";
 
-const List = ({ position, players, search, playerAction, sort, hide }) => {
+const List = ({ position, players, search, playerAction, sort, hide, setTier }) => {
   const playerSort = useCallback(
     (a, b) => {
       if (sort === SORT_BY.ADP) {
@@ -36,7 +36,7 @@ const List = ({ position, players, search, playerAction, sort, hide }) => {
   );
 
   return (
-    <div className="list">
+    <div className={`list l${position}`} >
       <div className="header">
         <div className="value">Val</div>
         <div className="value adjusted">iVal</div>
@@ -56,11 +56,13 @@ const List = ({ position, players, search, playerAction, sort, hide }) => {
                 injured: player.injured,
                 target: player.target,
                 avoid: player.avoid,
+                tier: player.tiers?.includes(position),
               })}
               data-position={player.position}
               key={player.id}
               title={player.notes}
               onClick={() => playerAction(player)}
+              onContextMenu={(e) => { e.preventDefault(); setTier(player, position); }}
             >
               <div className="cell value">
                 ${player.customPrice || Math.round(player.price)}
@@ -78,7 +80,7 @@ const List = ({ position, players, search, playerAction, sort, hide }) => {
             </div>
           ))}
       </div>
-    </div>
+    </div >
   );
 };
 
