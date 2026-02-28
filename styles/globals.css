@@ -220,6 +220,106 @@ label {
   border-radius: 10px;
 }
 
+.weightsDrawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100%;
+  z-index: 50;
+  transform: translateX(100%);
+  transition: transform 0.2s ease;
+}
+
+.weightsDrawer.open {
+  transform: translateX(0);
+}
+
+.weightsTab {
+  position: absolute;
+  top: 80px;
+  left: -22px;
+  writing-mode: vertical-rl;
+  background: black;
+  color: white;
+  padding: 8px 4px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 4px 0 0 4px;
+  letter-spacing: 1px;
+}
+
+.weightsContent {
+  background: white;
+  border-left: 2px solid black;
+  height: 100%;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.weightSliders {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0;
+  font-size: 11px;
+}
+
+.weightHeaders {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: bold;
+}
+
+.weightHeaderLabel {
+  min-width: 60px;
+}
+
+.weightHeaderCol {
+  width: 88px;
+  text-align: center;
+}
+
+.weightRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.weightSlider {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+}
+
+.weightSlider input[type="range"] {
+  width: 60px;
+  height: 14px;
+  cursor: pointer;
+}
+
+.weightLabel {
+  font-weight: bold;
+  text-transform: capitalize;
+  min-width: 60px;
+}
+
+.weightValue {
+  min-width: 20px;
+  text-align: right;
+}
+
+.weightPct {
+  min-width: 28px;
+  text-align: right;
+  color: #666;
+  font-style: italic;
+}
+
 .modeToggle.edit {
   background: red;
 }

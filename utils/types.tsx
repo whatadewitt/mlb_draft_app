@@ -14,3 +14,13 @@ export interface Player {
   customPrice: number;
   tiers: string[];
 }
+
+export interface ProjectionValue {
+  price: number;
+  iPrice: number;
+  adp: number;
+}
+
+export interface ProjectionWeights {
+  [system: string]: { hitters: number; pitchers: number };
+}

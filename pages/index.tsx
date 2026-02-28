@@ -2,19 +2,30 @@ import Head from "next/head";
 import styles from "../styles/Home.module.css";
 import { importPlayerData } from "./api/players";
 import { GetStaticProps } from "next";
-import { useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { filterReducer } from "../utils/reducers";
 import { initialFilterState, MODES, SORT_BY } from "../utils/constants";
 import List from "../components/List";
 import cx from "classnames";
-import { Player } from "../utils/types";
+import { Player, ProjectionWeights } from "../utils/types";
 import Modal from "../components/Modal";
+import WeightSliders from "../components/WeightSliders";
+import { reblendAllPlayers } from "../utils/projections";
 
 export interface IPageProps {
   players: any;
 }
 
-const Home = ({ playerData: playerDataProp }) => {
+const Home = ({ playerData: playerDataProp, systems, playersBySystem }) => {
+  const initialWeights = useMemo(() => {
+    const w: ProjectionWeights = {};
+    for (const system of systems) {
+      w[system] = { hitters: 100, pitchers: system === "zips" ? 0 : 100 };
+    }
+    return w;
+  }, [systems]);
+
+  const [weights, setWeights] = useState<ProjectionWeights>(initialWeights);
   const [playerData, setPlayerData] = useState(playerDataProp);
   const [mode, setMode] = useState(MODES.DRAFT);
   const [search, setSearch] = useState("");
@@ -25,6 +36,19 @@ const Home = ({ playerData: playerDataProp }) => {
 
   const [nomedPlayer, setNomedPlayer] = useState("");
   const [nomedPrice, setNomedPrice] = useState(0);
+  const [showWeights, setShowWeights] = useState(false);
+
+  const handleWeightChange = useCallback(
+    (system: string, type: "hitters" | "pitchers", value: number) => {
+      const newWeights = {
+        ...weights,
+        [system]: { ...weights[system], [type]: value },
+      };
+      setWeights(newWeights);
+      setPlayerData(reblendAllPlayers(playerDataProp, playersBySystem, newWeights));
+    },
+    [weights, playerDataProp, playersBySystem]
+  );
 
   useEffect(() => {
     const eventSource = new EventSource("http://localhost:8889/events");
@@ -263,6 +287,24 @@ const Home = ({ playerData: playerDataProp }) => {
           value={activePlayer ? activePlayer.drafted.toString() : ""}
         />
       </div>
+
+      {systems.length > 0 && (
+        <div className={cx("weightsDrawer", { open: showWeights })}>
+          <div
+            className="weightsTab"
+            onClick={() => setShowWeights(!showWeights)}
+          >
+            Weights
+          </div>
+          <div className="weightsContent">
+            <WeightSliders
+              systems={systems}
+              weights={weights}
+              onChange={handleWeightChange}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -272,9 +314,9 @@ export default Home;
 export const getStaticProps: GetStaticProps = async ({
   params,
 }): Promise<{ props: any }> => {
-  const playerData = await importPlayerData();
+  const { systems, playersBySystem, playerData } = await importPlayerData();
 
   return {
-    props: { playerData },
+    props: { playerData, systems, playersBySystem },
   };
 };
