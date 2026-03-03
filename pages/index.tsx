@@ -1,6 +1,7 @@
 import Head from "next/head";
 import styles from "../styles/Home.module.css";
 import { importPlayerData } from "./api/players";
+import { loadWeights } from "./api/weights";
 import { GetStaticProps } from "next";
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { filterReducer } from "../utils/reducers";
@@ -16,17 +17,19 @@ export interface IPageProps {
   players: any;
 }
 
-const Home = ({ playerData: playerDataProp, systems, playersBySystem }) => {
+const Home = ({ playerData: playerDataProp, systems, playersBySystem, savedWeights }) => {
   const initialWeights = useMemo(() => {
     const w: ProjectionWeights = {};
     for (const system of systems) {
-      w[system] = { hitters: 100, pitchers: system === "zips" ? 0 : 100 };
+      w[system] = savedWeights?.[system] || { hitters: 100, pitchers: system === "zips" ? 0 : 100 };
     }
     return w;
-  }, [systems]);
+  }, [systems, savedWeights]);
 
   const [weights, setWeights] = useState<ProjectionWeights>(initialWeights);
-  const [playerData, setPlayerData] = useState(playerDataProp);
+  const [playerData, setPlayerData] = useState(() =>
+    reblendAllPlayers(playerDataProp, playersBySystem, initialWeights)
+  );
   const [mode, setMode] = useState(MODES.DRAFT);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState(SORT_BY.PRICE);
@@ -46,6 +49,12 @@ const Home = ({ playerData: playerDataProp, systems, playersBySystem }) => {
       };
       setWeights(newWeights);
       setPlayerData(reblendAllPlayers(playerDataProp, playersBySystem, newWeights));
+
+      fetch("/api/weights", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newWeights),
+      });
     },
     [weights, playerDataProp, playersBySystem]
   );
@@ -315,8 +324,9 @@ export const getStaticProps: GetStaticProps = async ({
   params,
 }): Promise<{ props: any }> => {
   const { systems, playersBySystem, playerData } = await importPlayerData();
+  const savedWeights = loadWeights();
 
   return {
-    props: { playerData, systems, playersBySystem },
+    props: { playerData, systems, playersBySystem, savedWeights },
   };
 };
